@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For Taffi</title>
+    <style>
+        :root {
+            --bg-dark: #0a0f1d;
+            --accent-blue: #00f2fe;
+            --accent-glow: rgba(0, 242, 254, 0.4);
+            --text-light: #f5f5f7;
+            --bear-color: #d1b48c;
+            --heart-red: #ff4d6d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent; /* মোবাইলে টাচ করলে আসা নীল বক্স রিমুভ করবে */
+        }
+
+        /* Initial Sad State */
+        body {
+            background: #0d0d0d;
+            color: #666;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 15px;
+            position: relative;
+            filter: grayscale(100%);
+            transition: all 2.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Magical Transitioned State */
+        body.colored-life {
+            background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+            color: var(--text-light);
+            filter: grayscale(0%);
+            animation: spacePulse 8s infinite ease-in-out alternate;
+        }
+
+        .ambient-spark {
+            position: absolute;
+            background: #444;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: floatUp linear infinite;
+        }
+        body.colored-life .ambient-spark {
+            background: radial-gradient(circle, #fff, var(--accent-blue));
+            box-shadow: 0 0 12px var(--accent-blue);
+        }
+
+        .leaf-particle {
+            position: absolute;
+            background: #333;
+            width: 8px;
+            height: 12px;
+            border-radius: 0 70% 0 70%;
+            pointer-events: none;
+            animation: vortexDrift linear infinite;
+        }
+        body.colored-life .leaf-particle {
+            background: linear-gradient(135deg, var(--accent-blue), #4facfe);
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            top: -10px;
+            z-index: 100;
+            border-radius: 3px;
+            animation: explosionFall 3.5s cubic-bezier(0.1, 1, 0.1, 1) forwards;
+        }
+
+        .container {
+            max-width: 650px;
+            width: 100%;
+            text-align: center;
+            backdrop-filter: blur(20px);
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            border-radius: 28px;
+            padding: 35px 25px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.7);
+            position: relative;
+            z-index: 10;
+            transition: all 2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        body.colored-life .container {
+            background: rgba(15, 23, 42, 0.6);
+            border: 2px solid var(--accent-blue);
+            box-shadow: 0 0 40px rgba(0, 242, 254, 0.25), inset 0 0 20px rgba(0, 242, 254, 0.1);
+            animation: boxShake 0.5s ease-in-out 1;
+        }
+
+        h1 {
+            font-size: 2.2rem; /* ছোট স্ক্রিনের জন্য সামঞ্জস্যপূর্ণ */
+            font-weight: 800;
+            letter-spacing: -1px;
+            color: #555;
+            margin-bottom: 5px;
+            transition: all 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        body.colored-life h1 {
+            background: linear-gradient(90deg, #00f2fe, #4facfe, #9b51e0, #00f2fe);
+            background-size: 300% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: textFlow 4s linear infinite, textPop 1s ease-out 1;
+        }
+
+        .subtitle {
+            font-size: 0.95rem;
+            color: #444;
+            margin-bottom: 25px;
+            transition: all 1.5s;
+        }
+        body.colored-life .subtitle {
+            color: #94a3b8;
+        }
+
+        .artwork-stage {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 10px;
+            width: 100%;
+            height: 170px; /* মোবাইলের জন্য সামান্য ছোট করা হয়েছে */
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .tree-container, .bear-container {
+            position: relative;
+            height: 100%;
+            transition: transform 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        body.colored-life .tree-container { transform: scale(1.05) translateX(-5px); }
+        body.colored-life .bear-container { transform: scale(1.05) translateX(5px); }
+
+        .tree-container { width: 45%; }
+        .bear-container { width: 45%; }
+
+        .tree-svg, .bear-svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .leaf {
+            fill: #444;
+            opacity: 0.5;
+            transform-origin: center;
+            transition: all 2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        body.colored-life .leaf {
+            fill: var(--accent-blue);
+            opacity: 0.95;
+            animation: leafSway 3s infinite ease-in-out alternate;
+            filter: drop-shadow(0 0 8px var(--accent-blue));
+        }
+
+        .beating-heart {
+            fill: #222;
+            transform-origin: 120px 125px;
+            transition: all 1.5s;
+        }
+        body.colored-life .beating-heart {
+            fill: var(--heart-red);
+            animation: heartPulse 0.6s infinite alternate cubic-bezier(0.42, 0, 0.58, 1);
+        }
+
+        .bear-sad-eye, .bear-sad-brow, .bear-sad-mouth { display: block; }
+        .bear-happy-eye, .bear-happy-brow, .bear-happy-mouth, .bear-blush { display: none; }
+
+        body.colored-life .bear-sad-eye, 
+        body.colored-life .bear-sad-brow, 
+        body.colored-life .bear-sad-mouth { display: none; }
+
+        body.colored-life .bear-happy-eye, 
+        body.colored-life .bear-happy-brow, 
+        body.colored-life .bear-happy-mouth,
+        body.colored-life .bear-blush { display: block; }
+
+        .bear-blush {
+            fill: #ff8da1;
+            opacity: 0;
+            transition: opacity 2s ease;
+        }
+        body.colored-life .bear-blush {
+            opacity: 0.6;
+            animation: blushGlow 2s infinite ease-in-out alternate;
+        }
+
+        #sign-text { fill: #444; font-size: 9px; transition: all 1s; }
+        body.colored-life #sign-text { fill: #00f2fe; font-size: 8px; font-weight: 900; }
+
+        .counter-box {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); /* মোবাইলে সব ৪টি কার্ড এক লাইনে দেখাবে */
+            gap: 8px;
+            max-width: 100%;
+            margin: 0 auto 15px auto;
+        }
+
+        .time-card {
+            background: rgba(255, 255, 255, 0.01);
+            border-radius: 12px;
+            padding: 12px 2px;
+            border: 1px solid rgba(255, 255, 255, 0.02);
+            transition: all 2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        body.colored-life .time-card {
+            background: rgba(0, 242, 254, 0.03);
+            border: 1px solid rgba(0, 242, 254, 0.2);
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.1);
+        }
+
+        .time-value {
+            font-size: 1.4rem; /* মোবাইল স্ক্রিনের জন্য টেক্সট সাইজ ঠিক করা হয়েছে */
+            font-weight: 800;
+            color: #444;
+            transition: all 1.5s;
+        }
+        body.colored-life .time-value {
+            color: #fff;
+            text-shadow: 0 0 12px rgba(0, 242, 254, 0.5);
+        }
+
+        .time-label {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #333;
+            margin-top: 3px;
+            display: block;
+            transition: all 1.5s;
+        }
+        body.colored-life .time-label {
+            color: #64748b;
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 25px;
+            position: relative;
+            min-height: 60px;
+            width: 100%;
+        }
+
+        .magic-btn {
+            padding: 12px 24px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s ease-out;
+            outline: none;
+            user-select: none;
+        }
+
+        #yes-btn {
+            background: #222;
+            color: #aaa;
+            border: 1px solid #444;
+        }
+        body.colored-life #yes-btn {
+            background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+            color: #fff;
+            border: none;
+            box-shadow: 0 0 25px rgba(0, 242, 254, 0.6);
+            transform: scale(1.05);
+            width: 80%; /* সফল হওয়ার পর Yes বাটনটি বড় হয়ে যাবে */
+        }
+
+        #no-btn {
+            background: transparent;
+            color: #555;
+            border: 1px solid #333;
+            position: relative;
+            z-index: 99;
+        }
+        body.colored-life #no-btn {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0);
+            display: none;
+        }
+
+        /* Animations */
+        @keyframes spacePulse { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }
+        @keyframes floatUp { 0% { transform: translateY(105vh) rotate(0deg); opacity: 0; } 10% { opacity: 0.6; } 90% { opacity: 0.6; } 100% { transform: translateY(-5vh) rotate(360deg); opacity: 0; } }
+        @keyframes vortexDrift { 0% { transform: translateY(105vh) translateX(0) rotate(0deg); } 50% { transform: translateY(50vh) translateX(20px) rotate(180deg); } 100% { transform: translateY(-5vh) translateX(-20px) rotate(360deg); } }
+        @keyframes explosionFall { 0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) translateX(var(--drift)) rotate(720deg); opacity: 0; } }
+        @keyframes textFlow { 0% { background-position: 0% 50%; } 100% { background-position: 300% 50%; } }
+        @keyframes textPop { 0% { transform: scale(0.9); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        @keyframes boxShake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+        @keyframes leafSway { 0% { transform: rotate(-3deg); } 100% { transform: rotate(3deg); } }
+        @keyframes heartPulse { 0% { transform: scale(0.9); } 100% { transform: scale(1.1); } }
+        @keyframes blushGlow { 0% { opacity: 0.4; } 100% { opacity: 0.8; } }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1 id="main-title">Fixing the World...</h1>
+        <p class="subtitle" id="sub-title">Everything is dark without your smile.</p>
+
+        <div class="artwork-stage">
+            <div class="tree-container">
+                <svg class="tree-svg" viewBox="0 0 200 200">
+                    <path d="M90,190 L95,130 Q100,100 110,80 L120,80 Q105,100 102,130 L105,190 Z" fill="#4a3728"/>
+                    <circle class="leaf" cx="110" cy="70" r="25"/>
+                    <circle class="leaf" cx="90" cy="55" r="30"/>
+                    <circle class="leaf" cx="130" cy="60" r="22"/>
+                    <circle class="leaf" cx="110" cy="45" r="28"/>
+                </svg>
+            </div>
+
+            <div class="bear-container">
+                <svg class="bear-svg" viewBox="0 0 200 200">
+                    <path class="beating-heart" d="M120,90 C120,90 105,70 90,85 C75,70 60,90 60,90 C60,90 55,110 90,135 C125,110 120,90 120,90 Z" transform="scale(0.4) translate(100, 40)"/>
+                    
+                    <ellipse cx="100" cy="150" rx="35" ry="30" fill="var(--bear-color)"/>
+                    <circle cx="100" cy="110" r="28" fill="var(--bear-color)"/>
+                    <circle cx="75" cy="88" r="9" fill="var(--bear-color)"/>
+                    <circle cx="125" cy="88" r="9" fill="var(--bear-color)"/>
+                    <circle cx="75" cy="88" r="5" fill="#e6c294"/>
+                    <circle cx="125" cy="88" r="5" fill="#e6c294"/>
+                    
+                    <path class="bear-sad-eye" d="M88,108 Q92,104 94,108" stroke="#333" stroke-width="2" fill="none"/>
+                    <path class="bear-sad-eye" d="M106,108 Q108,104 112,108" stroke="#333" stroke-width="2" fill="none"/>
+                    <circle class="bear-happy-eye" cx="91" cy="108" r="2.5" fill="#111"/>
+                    <circle class="bear-happy-eye" cx="109" cy="108" r="2.5" fill="#111"/>
+                    
+                    <path class="bear-sad-brow" d="M86,101 Q91,104 95,102" stroke="#333" stroke-width="1.5" fill="none"/>
+                    <path class="bear-sad-brow" d="M105,102 Q109,104 114,101" stroke="#333" stroke-width="1.5" fill="none"/>
+                    <path class="bear-happy-brow" d="M87,102 Q91,99 95,102" stroke="#333" stroke-width="1.5" fill="none"/>
+                    <path class="bear-happy-brow" d="M105,102 Q109,99 114,102" stroke="#333" stroke-width="1.5" fill="none"/>
+                    
+                    <ellipse cx="100" cy="116" rx="7" ry="5" fill="#fff"/>
+                    <polygon points="98,114 102,114 100,116" fill="#111"/>
+                    <path class="bear-sad-mouth" d="M97,119 Q100,116 103,119" stroke="#111" stroke-width="1.5" fill="none"/>
+                    <path class="bear-happy-mouth" d="M97,118 Q100,121 103,118" stroke="#111" stroke-width="1.5" fill="none"/>
+                    
+                    <circle class="bear-blush" cx="82" cy="114" r="4"/>
+                    <circle class="bear-blush" cx="118" cy="114" r="4"/>
+
+                    <rect x="70" y="145" width="60" height="18" rx="3" fill="#e0d0c0" stroke="#a09080"/>
+                    <text id="sign-text" x="100" y="157" text-anchor="middle">MISSING U</text>
+                </svg>
+            </div>
+        </div>
+
+        <!-- Live Counter Matrix -->
+        <div class="counter-box">
+            <div class="time-card"><div class="time-value" id="days">00</div><div class="time-label">Days</div></div>
+            <div class="time-card"><div class="time-value" id="hours">00</div><div class="time-label">Hours</div></div>
+            <div class="time-card"><div class="time-value" id="minutes">00</div><div class="time-label">Minutes</div></div>
+            <div class="time-card"><div class="time-value" id="seconds">00</div><div class="time-label">Seconds</div></div>
+        </div>
+
+        <div class="btn-group">
+            <button class="magic-btn" id="yes-btn" onclick="activateMagic()">Heal This World (Yes)</button>
+            <button class="magic-btn" id="no-btn" onmouseover="runAwayNoBtn()" ontouchstart="runAwayNoBtn(event)">Stay Dark (No)</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Dynamic Ambient Particle Generator ---
+        function createParticles() {
+            const body = document.body;
+            for(let i = 0; i < 15; i++) { /* মোবাইলের পারফরম্যান্সের জন্য কণার সংখ্যা সামান্য কমানো হয়েছে */
+                let spark = document.createElement('div');
+                spark.className = 'ambient-spark';
+                let size = Math.random() * 4 + 2;
+                spark.style.width = size + 'px'; spark.style.height = size + 'px';
+                spark.style.left = Math.random() * 100 + 'vw';
+                spark.style.animationDuration = (Math.random() * 5 + 5) + 's';
+                spark.style.animationDelay = Math.random() * 5 + 's';
+                body.appendChild(spark);
+            }
+            for(let i = 0; i < 10; i++) {
+                let leaf = document.createElement('div');
+                leaf.className = 'leaf-particle';
+                leaf.style.left = Math.random() * 100 + 'vw';
+                leaf.style.animationDuration = (Math.random() * 6 + 6) + 's';
+                leaf.style.animationDelay = Math.random() * 4 + 's';
+                body.appendChild(leaf);
+            }
+        }
+        createParticles();
+
+        // --- Explosion Confetti System ---
+        function triggerConfetti() {
+            const colors = ['#00f2fe', '#4facfe', '#ff4d6d', '#ff8da1', '#9b51e0', '#ffee55'];
+            for (let i = 0; i < 60; i++) {
+                let confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.setProperty('--drift', (Math.random() * 160 - 80) + 'px');
+                confetti.style.animationDelay = (Math.random() * 0.4) + 's';
+                confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                document.body.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 3500);
+            }
+        }
+
+        // --- Option YES: The Grand Transformation ---
+        function activateMagic() {
+            const body = document.body;
+            const yesBtn = document.getElementById('yes-btn');
+            const title = document.getElementById('main-title');
+            const subtitle = document.getElementById('sub-title');
+            const signText = document.getElementById('sign-text');
+
+            if(!body.classList.contains('colored-life')) {
+                body.classList.add('colored-life');
+                triggerConfetti();
+                
+                title.innerText = "You're My Universe! ✨";
+                subtitle.innerText = "The stars finally aligned because you smiled.";
+                signText.innerText = "I LOVE U";
+                yesBtn.innerText = "You Are Magical!";
+            } else {
+                triggerConfetti();
+            }
+        }
+
+        // --- Option NO: Mobile-Friendly Runaway Game Logic ---
+        function runAwayNoBtn(event) {
+            if(event) event.preventDefault(); // মোবাইলে স্ক্রিন স্ক্রোল হওয়া আটকাবে
+            const noBtn = document.getElementById('no-btn');
+            
+            // মোবাইল স্ক্রিনের বাউন্ডারি অনুযায়ী র্যান্ডম পজিশন
+            const x = Math.random() * (window.innerWidth - noBtn.offsetWidth - 40) + 20;
+            const y = Math.random() * (window.innerHeight - noBtn.offsetHeight - 40) + 20;
+            
+            noBtn.style.position = 'fixed';
+            noBtn.style.left = x + 'px';
+            noBtn.style.top = y + 'px';
+        }
+
+        // --- Precise Countdown Clock ---
+        const targetDate = new Date("2026-12-31T23:59:59").getTime();
+
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const difference = targetDate - now;
+
+            if (difference < 0) {
+                document.getElementById('days').innerText = "00";
+                document.getElementById('hours').innerText = "00";
+                document.getElementById('minutes').innerText = "00";
+                document.getElementById('seconds').innerText = "00";
+                return;
+            }
+
+            const d = Math.floor(difference / (1000 * 60 * 60 * 24));
+            const h = Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const m = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
+            const s = Math.floor((difference % (1000 * 60)) / 1000);
+
+            document.getElementById('days').innerText = d < 10 ? '0' + d : d;
+            document.getElementById('hours').innerText = h < 10 ? '0' + h : h;
+            document.getElementById('minutes').innerText = m < 10 ? '0' + m : m;
+            document.getElementById('seconds').innerText = s < 10 ? '0' + s : s;
+        }
+
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+    </script>
+</body>
+</html>
